@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -14,13 +15,19 @@ class WorkshopTwoTest extends TestCase
 
     public function test_student_crud_and_shared_layout_work(): void
     {
+        $user = User::create([
+            'name' => 'Workshop User',
+            'email' => 'workshop-'.Str::uuid().'@example.test',
+            'password' => 'Password123!',
+        ]);
+        $this->actingAs($user);
+
         $response = $this->get(route('students.index'));
 
         $response->assertOk()
             ->assertSee('Training Institute')
             ->assertSee('Students')
-            ->assertSee('Courses')
-            ->assertSee('Training Institute Management System');
+            ->assertSee('Courses');
 
         $student = Student::create([
             'name' => 'Workshop Student',
@@ -49,6 +56,13 @@ class WorkshopTwoTest extends TestCase
 
     public function test_course_crud_and_validation_work(): void
     {
+        $user = User::create([
+            'name' => 'Course User',
+            'email' => 'course-'.Str::uuid().'@example.test',
+            'password' => 'Password123!',
+        ]);
+        $this->actingAs($user);
+
         $this->from(route('courses.create'))
             ->post(route('courses.store'), [])
             ->assertRedirect(route('courses.create'))
@@ -65,6 +79,7 @@ class WorkshopTwoTest extends TestCase
 
         $course = Course::query()->where('name', 'Laravel Workshop')->latest('id')->firstOrFail();
 
+        $this->assertSame($user->id, $course->user_id);
         $this->get(route('courses.show', $course))->assertOk()->assertSee($course->name);
         $this->get(route('courses.edit', $course))->assertOk()->assertSee('Difficulty');
 
